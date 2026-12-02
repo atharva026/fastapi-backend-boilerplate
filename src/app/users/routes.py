@@ -12,12 +12,13 @@ from src.app.common.response.response_groups import (
     USER_NOT_FOUND,
     INTERNAL_SERVER_ERROR,
 )
+from src.app.common.response.schemas import ApiResponse
 
 router = APIRouter()
 
 @router.get(
     "/{user_id}", 
-    response_model = UserResponse,
+    response_model = ApiResponse[UserResponse],
     status_code = status.HTTP_200_OK,
     responses = {
         **USER_NOT_FOUND,
@@ -31,11 +32,12 @@ async def get_user(
     """
     Get user by ID. This endpoint is public and does not require authentication.
     """
-    return await user_service.get_user_by_id_or_raise(user_id)
+    user = await user_service.get_user_by_id_or_raise(user_id)
+    return ApiResponse[UserResponse](data=user)
     
 @router.put(
     "/{user_id}", 
-    response_model = UserResponse,
+    response_model = ApiResponse[UserResponse],
     status_code = status.HTTP_200_OK,
     responses = {
         **UNAUTHORIZED_RESPONSES,
@@ -53,8 +55,9 @@ async def update_user(
     """
     Update user name - Users can only update their own profile.
     """
-    return await user_service.update_user(
+    user = await user_service.update_user(
         user_id=user_id, 
         current_user=current_user, 
         user_update=user_update
     )
+    return ApiResponse[UserResponse](data=user)

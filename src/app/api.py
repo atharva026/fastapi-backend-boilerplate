@@ -7,7 +7,10 @@ from src.app.auth.routes import router as auth_routes
 from src.app.users.routes import router as users_routes
 
 from src.app.common.response.response_builder import ResponseBuilder
-from src.app.common.response.examples import TOO_MANY_REQUESTS_EXAMPLE
+from src.app.common.response.examples import (
+    REQUEST_VALIDATION_ERROR_EXAMPLE,
+    TOO_MANY_REQUESTS_EXAMPLE,
+)
 
 EMAIL_ENDPOINTS = frozenset({
     ("POST", "/api/v1/auth/forgot-password"),
@@ -100,8 +103,9 @@ def is_email_endpoint(method: str, path: str) -> bool:
 # ----------------------------------------------------------------------
 
 api_router = APIRouter(
-    # Set Too Many Requests response for all endpoints in this router by default.
+    # Set response for all endpoints in this router by default.
     responses={
+        **ResponseBuilder.build(status.HTTP_422_UNPROCESSABLE_ENTITY, REQUEST_VALIDATION_ERROR_EXAMPLE),
         **ResponseBuilder.build(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_REQUESTS_EXAMPLE),
     }
 )

@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from src.app.openapi_tags import openapi_tags
 from src.app.api import api_router
@@ -30,6 +31,8 @@ from src.app.core.exception_handlers import (
 from src.app.middleware.rate_limit import RateLimitMiddleware
 from src.app.middleware.auth import AuthenticationMiddleware
 from src.app.core.token_store import TokenStore
+from src.app.common.response.response_groups import INTERNAL_SERVER_ERROR
+from src.app.common.response.schemas import ApiResponse
 
 # Configure logging
 setup_logging()
@@ -98,18 +101,36 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 # Include router from api.py
 app.include_router(api_router, prefix="/api/v1")
 
-@app.get("/", tags=['Health Checks'])
+class RootData(BaseModel):
+    message: str
+    version: str
+    docs: str
+
+class HealthData(BaseModel):
+    status: str
+
+@app.get(
+    "/",
+    tags=["Health Checks"],
+    response_model=ApiResponse[RootData],
+    responses={**INTERNAL_SERVER_ERROR},
+)
 async def root():
     logger.info("Root endpoint accessed")
-    return {
-        "message": "FastAPI Backend Boilerplate",
-        "version": VERSION,
-        "docs": "/docs"
-    }
+    return ApiResponse[RootData](
+        data=RootData(
+            version=VERSION,
+            docs="/docs",
+        ),
+        message="FastAPI Backend Boilerplate",
+    )
 
-@app.get("/health", tags=['Health Checks'])
+@app.get(
+    "/health",
+    tags=["Health Checks"],
+    response_model=ApiResponse[HealthData],
+    responses={**INTERNAL_SERVER_ERROR},
+)
 async def health_check():
     logger.info("Health check performed")
-    return {
-        "status": "Ok" 
-    }
+    return ApiResponse[HealthData](data=HealthData(status="Ok"))

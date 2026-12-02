@@ -1,4 +1,6 @@
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
+
+from src.app.common.response.schemas import ApiErrorResponse
 
 class ResponseBuilder:
     """
@@ -10,7 +12,7 @@ class ResponseBuilder:
         status_code: int,
         *example_dicts: Dict[str, Dict],
         description: Optional[str] = None,
-    ) -> Dict[int, Dict]:
+    ) -> Dict[int, Dict[str, Any]]:
         """
         Build a FastAPI response entry with multiple examples.
 
@@ -29,6 +31,7 @@ class ResponseBuilder:
 
         return {
             status_code: {
+                "model": ApiErrorResponse,
                 "description": description
                 or " / ".join(example["summary"] for example in merged_examples.values()),
                 "content": {

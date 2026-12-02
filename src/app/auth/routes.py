@@ -10,7 +10,6 @@ from src.app.auth.dependencies import get_auth_service
 from src.app.auth.schemas import (
     LoginRequest, 
     ForgotPasswordRequest,
-    MessageResponse, 
     ResetPasswordRequest,
     ResendVerificationRequest
 )
@@ -24,8 +23,10 @@ from src.app.common.response.response_groups import(
 )
 from src.app.common.response.examples import INVALID_CREDENTIALS_EXAMPLE
 from src.app.common.response.response_builder import ResponseBuilder
+from src.app.common.response.schemas import ApiResponse
 from src.app.utils.get_cookie_options import get_cookie_options
 from src.app.core.logging import get_logger
+from src.app.core.exceptions import UnexpectedException
 
 logger = get_logger(__name__)
 
@@ -33,9 +34,24 @@ router = APIRouter()
 
 @router.post(
     "/signup", 
-    response_model = MessageResponse,
+    response_model = ApiResponse[None],
     status_code = status.HTTP_201_CREATED,
     responses = {
+        status.HTTP_201_CREATED: {
+            "description": "Account created",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "success": True,
+                        "data": None,
+                        "message": (
+                            "Account created successfully. "
+                            "Please check your email to verify your account."
+                        ),
+                    }
+                }
+            },
+        },
         **USER_ALREADY_EXISTS,
         **INTERNAL_SERVER_ERROR
     }
@@ -56,19 +72,23 @@ async def signup(
         background_tasks=background_tasks
     )
 
-    return MessageResponse(
+    return ApiResponse[None](
         message="Account created successfully. Please check your email to verify your account."
     )
 
 @router.post(
     "/login", 
-    response_model = None,
+    response_model = ApiResponse[None],
     responses = {
         status.HTTP_200_OK: {
             "description": "User logged in successfully",
             "content": {
                 "application/json": {
-                    "example": {"message": "Login successful"}
+                    "example": {
+                        "success": True,
+                        "data": None,
+                        "message": "Login successful",
+                    }
                 }
             }
         },
@@ -91,7 +111,7 @@ async def login(
 
     response = JSONResponse(
         status_code= status.HTTP_200_OK,
-        content= {"message": "Login successful"}
+        content=ApiResponse[None](message="Login successful").model_dump(mode="json"),
     )
 
     response.set_cookie(
@@ -112,13 +132,15 @@ async def login(
 
 @router.post(
     "/refresh",
-    response_model = dict,
+    response_model = ApiResponse[None],
     responses = {
         status.HTTP_200_OK : {
             "description": "Access Token refreshed successfully",
             "content": {
                 "application/json": {
                     "example": {
+                        "success": True,
+                        "data": None,
                         "message": "Access token refreshed"
                     }
                 }
@@ -144,7 +166,9 @@ async def refresh_token(
 
     response = JSONResponse(
         status_code= status.HTTP_200_OK,
-        content= {"message": "Access token refreshed"}
+        content=ApiResponse[None](
+            message="Access token refreshed"
+        ).model_dump(mode="json")
     )
 
     response.set_cookie(
@@ -158,12 +182,15 @@ async def refresh_token(
 
 @router.get(
     "/verify-email",
+    response_model=ApiResponse[None],
     responses = {
         status.HTTP_200_OK : {
             "description": "Email verified successfully",
             "content": {
                 "application/json": {
                     "example": {
+                        "success": True,
+                        "data": None,
                         "message": "Email verified successfully"
                     }
                 }
@@ -183,7 +210,7 @@ async def verify_email(
     res = await auth_service.verify_email(token)
 
     if res == "already_verified":
-        return MessageResponse(message="Email already verified")
+        return ApiResponse[None](message="Email already verified")
 
     background_tasks.add_task(
         auth_service.email_service.send_welcome_email,
@@ -192,16 +219,19 @@ async def verify_email(
         name=res.name
     ) 
 
-    return MessageResponse(message="Email verified successfully")
+    return ApiResponse[None](message="Email verified successfully")
 
 @router.post(
     "/resend-verification",
+    response_model=ApiResponse[None],
     responses = {
         status.HTTP_200_OK : {
             "description": "A new verification link has been sentto email successfully",
             "content": {
                 "application/json": {
                     "example": {
+                        "success": True,
+                        "data": None,
                         "message": "If the email exists and is unverified, a new verification link has been sent"
                     }
                 }
@@ -221,18 +251,21 @@ async def resend_verification(
         background_tasks
     )
 
-    return MessageResponse(
+    return ApiResponse[None](
         message="If the email exists and is unverified, a new verification link has been sent"
     )
 
 @router.post(
     "/forgot-password",
+    response_model=ApiResponse[None],
     responses = {
         status.HTTP_200_OK : {
             "description": "Password reset link sent to email successfully",
             "content": {
                 "application/json": {
                     "example": {
+                        "success": True,
+                        "data": None,
                         "message": "If the email exists, a password reset link has been sent"
                     }
                 }
@@ -249,18 +282,21 @@ async def forgot_password(
     """Send password reset email"""
     await auth_service.forgot_password(request_data.email, background_tasks)
         
-    return MessageResponse(
+    return ApiResponse[None](
         message="If the email exists in our system, a password reset link has been sent"
     )
 
 @router.post(
     "/reset-password",
+    response_model=ApiResponse[None],
     responses = {
         status.HTTP_200_OK : {
             "description": "Password reset successfully",
             "content": {
                 "application/json": {
                     "example": {
+                        "success": True,
+                        "data": None,
                         "message": "Password reset successfully"
                     }
                 }
@@ -277,14 +313,14 @@ async def reset_password(
 ):
     """Reset password using reset token"""
     success = await auth_service.reset_password(reset_data.token, reset_data.new_password)
-    if success:
-        return MessageResponse(
-            message="Password reseted successfully"
-        )
+    if not success:
+        raise UnexpectedException()
+
+    return ApiResponse[None](message="Password reset successfully")
 
 @router.get(
     "/me", 
-    response_model = UserResponse,
+    response_model = ApiResponse[UserResponse],
     responses = {
         **UNAUTHORIZED_RESPONSES,
         **USER_NOT_FOUND,
@@ -298,16 +334,19 @@ def get_current_user_info(current_user: User = Depends(get_current_user)):
     not required so the frontend can hydrate the authenticated user
     and determine the verification status.
     """
-    return current_user
+    return ApiResponse[UserResponse](data=current_user)
 
 @router.post(
     "/logout",
+    response_model=ApiResponse[None],
     responses = {
         status.HTTP_200_OK : {
             "description": "User logged out successfully",
             "content": {
                 "application/json": {
                     "example": {
+                        "success": True,
+                        "data": None,
                         "message": "Logout successful"
                     }
                 }
@@ -338,4 +377,4 @@ async def logout(
     response.delete_cookie("access_token", **cookie_opts)
     response.delete_cookie("refresh_token", **cookie_opts)
 
-    return {"message": "Logout successful"}
+    return ApiResponse[None](message="Logout successful")

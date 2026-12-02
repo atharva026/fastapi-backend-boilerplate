@@ -76,6 +76,22 @@ USER_ALREADY_EXISTS_EXAMPLE = {
     )
 }
 
+# 422 Request validation
+REQUEST_VALIDATION_ERROR_EXAMPLE = {
+    "RequestValidationError": build_example(
+        summary="Request validation failed",
+        code="REQUEST_VALIDATION_ERROR",
+        message="Request validation failed",
+        details=[
+            {
+                "location": ["body", "email"],
+                "message": "Input should be a valid email address",
+                "type": "value_error",
+            }
+        ],
+    )
+}
+
 # 429
 TOO_MANY_REQUESTS_EXAMPLE = {
     "TooManyRequests": build_example(
