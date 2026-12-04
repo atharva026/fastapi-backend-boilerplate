@@ -179,7 +179,7 @@ class RedisRateLimiter:
             )
 
         except Exception as exc:
-            now = time.time()
+            now = time()
             if now - self.last_log_time >= 60:
                 logger.error("Rate limiter error for key %s: %s", key, exc)
                 self.last_log_time = now
@@ -190,12 +190,14 @@ class RedisRateLimiter:
                 return RateLimitResult(
                     allowed=True,
                     remaining=-1,
+                    limit=limit,
                 )
 
             # If fail-closed, treat as blocked
             return RateLimitResult(
                 allowed=False,
                 remaining=0,
+                limit=limit,
                 retry_after=window_seconds,
             )
 

@@ -7,6 +7,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette import status
 
+from src.app.common.response.schemas import ApiError, ApiErrorResponse
 from src.app.core.rate_limiter import (
     RedisRateLimiter,
     RateLimitResult,
@@ -17,7 +18,7 @@ from src.app.core.rate_limiter import (
     get_client_ip_from_request,
 )
 
-IpKeyPrefix = Literal["auth", "public", "private"]
+IpKeyPrefix = Literal["auth", "public", "private", "email"]
 SKIP_RATE_LIMIT_PATHS = frozenset({
     "/", 
     "/health"
@@ -56,23 +57,24 @@ def _rate_limit_headers(info: RateLimitInfo) -> dict[str, str]:
     return headers
 
 def _too_many_requests(info: RateLimitInfo) -> JSONResponse:
+    body = ApiErrorResponse(
+        error=ApiError(
+            code="TOO_MANY_REQUESTS",
+            message="Too many requests. Please try again in a few seconds.",
+            details={"retry_after": info.retry_after} if info.retry_after is not None else None,
+        )
+    )
     return JSONResponse(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        content={
-            "success": False,
-            "error": {
-                "code": "TOO_MANY_REQUESTS",
-                "message": "Too many requests. Please try again in a few seconds.",
-                "reset": info.retry_after,
-            },
-        },
+        content=body.model_dump(mode="json", exclude_none=True),
         headers=_rate_limit_headers(info),
     )
 
 def _unauthorized(code: str, message: str, info: RateLimitInfo | None = None) -> JSONResponse:
+    body = ApiErrorResponse(error=ApiError(code=code, message=message))
     return JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        content={"success": False, "error": {"code": code, "message": message}},
+        content=body.model_dump(mode="json", exclude_none=True),
         headers=_rate_limit_headers(info) if info else {},
     )
 

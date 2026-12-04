@@ -9,7 +9,7 @@ class ApiResponse(BaseModel, Generic[DataT]):
     message: Optional[str] = None
 
 class ValidationIssue(BaseModel):
-    location: list[Union[str, int]]
+    location: list[str | int]
     message: str
     type: str
 
