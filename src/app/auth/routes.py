@@ -17,7 +17,6 @@ from src.app.auth.service import AuthService
 from src.app.common.response.response_groups import( 
     UNAUTHORIZED_RESPONSES,
     USER_ALREADY_EXISTS,
-    INTERNAL_SERVER_ERROR, 
     USER_NOT_FOUND,
     INVALID_OR_EXPIRED_TOKEN_RESPONSE,
 )
@@ -30,7 +29,10 @@ from src.app.core.exceptions import UnexpectedException
 
 logger = get_logger(__name__)
 
-router = APIRouter()
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"]
+)
 
 @router.post(
     "/signup", 
@@ -53,7 +55,6 @@ router = APIRouter()
             },
         },
         **USER_ALREADY_EXISTS,
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def signup(
@@ -93,7 +94,6 @@ async def signup(
             }
         },
         **ResponseBuilder.build(status.HTTP_401_UNAUTHORIZED, INVALID_CREDENTIALS_EXAMPLE),
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def login(
@@ -148,7 +148,6 @@ async def login(
         },
         **INVALID_OR_EXPIRED_TOKEN_RESPONSE,
         **USER_NOT_FOUND,
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def refresh_token(
@@ -198,7 +197,6 @@ async def refresh_token(
         },
         **INVALID_OR_EXPIRED_TOKEN_RESPONSE,
         **USER_NOT_FOUND,
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def verify_email(
@@ -237,7 +235,6 @@ async def verify_email(
                 }
             }
         },
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def resend_verification(
@@ -271,7 +268,6 @@ async def resend_verification(
                 }
             }
         },
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def forgot_password(
@@ -304,7 +300,6 @@ async def forgot_password(
         },
         **INVALID_OR_EXPIRED_TOKEN_RESPONSE,
         **USER_NOT_FOUND,
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def reset_password(
@@ -324,7 +319,6 @@ async def reset_password(
     responses = {
         **UNAUTHORIZED_RESPONSES,
         **USER_NOT_FOUND,
-        **INTERNAL_SERVER_ERROR
     }
 )
 def get_current_user_info(current_user: User = Depends(get_current_user)):
@@ -352,7 +346,6 @@ def get_current_user_info(current_user: User = Depends(get_current_user)):
                 }
             }
         },
-        **INTERNAL_SERVER_ERROR
     }
 )
 async def logout(

@@ -48,7 +48,10 @@ class AuthService:
         existing_user = await self.user_service.get_user_by_email_or_none(user_data.email)
 
         if existing_user and existing_user.email == user_data.email:
-            raise ConflictException("Email already registered")
+            raise ConflictException(
+                "Email already registered",
+                code="USER_ALREADY_EXISTS",
+            )
       
         # Hash password & create user
         password_hash = get_password_hash(user_data.password)

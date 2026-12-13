@@ -12,7 +12,7 @@ class UserCreate(UserBase):
     password: str
 
 class UserUpdate(BaseModel):
-    name: str
+    name: Optional[str] = None
 
 class UserInDB(UserBase):
     id: uuid.UUID

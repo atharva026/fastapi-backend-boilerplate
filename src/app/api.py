@@ -11,6 +11,7 @@ from src.app.common.response.examples import (
     REQUEST_VALIDATION_ERROR_EXAMPLE,
     TOO_MANY_REQUESTS_EXAMPLE,
 )
+from src.app.common.response.response_groups import INTERNAL_SERVER_ERROR
 
 EMAIL_ENDPOINTS = frozenset({
     ("POST", "/api/v1/auth/forgot-password"),
@@ -107,9 +108,10 @@ api_router = APIRouter(
     responses={
         **ResponseBuilder.build(status.HTTP_422_UNPROCESSABLE_ENTITY, REQUEST_VALIDATION_ERROR_EXAMPLE),
         **ResponseBuilder.build(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_REQUESTS_EXAMPLE),
+        **INTERNAL_SERVER_ERROR
     }
 )
 
 # Include routers
-api_router.include_router(auth_routes, prefix="/auth", tags=["Authentication"])
-api_router.include_router(users_routes, prefix="/users", tags=["Users"])
+api_router.include_router(auth_routes)
+api_router.include_router(users_routes)

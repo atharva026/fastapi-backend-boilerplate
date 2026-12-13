@@ -5,10 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.app.models.user import User, UserType
 from src.app.users.schemas import UserUpdate
-from src.app.core.exceptions import (
-    ForbiddenException, 
-    NotFoundException, 
-)
+from src.app.core.exceptions import NotFoundException
 
 class UserService:
     def __init__(self, db: AsyncSession):
@@ -24,7 +21,7 @@ class UserService:
 
         user = result.scalar_one_or_none()
         if not user:
-            raise NotFoundException("User not found")
+            raise NotFoundException("User not found", code="USER_NOT_FOUND")
         
         return user
     
@@ -48,7 +45,7 @@ class UserService:
 
         user = result.scalar_one_or_none()
         if not user:
-            raise NotFoundException("User not found")
+            raise NotFoundException("User not found", code="USER_NOT_FOUND")
         
         return user
     
@@ -89,31 +86,24 @@ class UserService:
 
         return db_user
     
-    async def update_user(
+    async def update_current_user(
         self, 
-        user_id: uuid.UUID, 
         current_user: User, 
         user_update: UserUpdate
     ) -> User:
-        """Update a user's information."""
-        user = await self.get_user_by_id_or_raise(user_id)
-        
-        # Only allow self-update unless admin
-        if current_user.id != user_id and current_user.user_type != UserType.ADMIN:
-            raise ForbiddenException("Not enough permissions")
-
+        """Update the authenticated user's information."""
         update_data = user_update.model_dump(exclude_unset=True)
         if not update_data:
-            return user  # Nothing to update
+            return current_user
 
         for field, value in update_data.items():
-            if hasattr(user, field):
-                setattr(user, field, value)
+            if hasattr(current_user, field):
+                setattr(current_user, field, value)
 
         await self.db.flush()
-        await self.db.refresh(user)
+        await self.db.refresh(current_user)
             
-        return user
+        return current_user
 
     async def mark_verified_if_not_already(
         self, 
